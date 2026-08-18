@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.n8n/
+redis/
+evolution/
+qrcode.png
+*.png
+*.log
+.DS_Store
+Thumbs.db
+node_modules/
