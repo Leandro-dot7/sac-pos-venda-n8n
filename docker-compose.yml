@@ -1,0 +1,51 @@
+
+services:
+  redis:
+    image: redis:7
+    restart: always
+    volumes:
+      - ./redis:/data
+
+  evolution-api:
+    image: evoapicloud/evolution-api:v2.3.7
+    restart: always
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      - SERVER_URL=http://localhost:8080
+      - AUTHENTICATION_API_KEY=${EVOLUTION_API_KEY}
+      - DATABASE_ENABLED=true
+      - DATABASE_PROVIDER=postgresql
+      - DATABASE_CONNECTION_URI=postgresql://${SUPABASE_USER}:${SUPABASE_PASSWORD}@${SUPABASE_HOST}:${SUPABASE_PORT}/postgres?schema=evolution
+      - CACHE_REDIS_ENABLED=true
+      - CACHE_REDIS_URI=redis://redis:6379
+      - QRCODE_LIMIT=5
+      - CONFIG_SESSION_PHONE_VERSION=2.3000.1020885143
+      - LOG_BAILEYS=debug
+    depends_on:
+      - redis
+    volumes:
+      - ./evolution:/evolution/instances
+
+  n8n:
+    image: n8nio/n8n:latest
+    restart: always
+    ports:
+      - "5678:5678"
+    env_file:
+      - .env
+    environment:
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=${SUPABASE_HOST}
+      - DB_POSTGRESDB_PORT=${SUPABASE_PORT}
+      - DB_POSTGRESDB_DATABASE=postgres
+      - DB_POSTGRESDB_USER=${SUPABASE_USER}
+      - DB_POSTGRESDB_PASSWORD=${SUPABASE_PASSWORD}
+      - DB_POSTGRESDB_SCHEMA=n8n
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - WEBHOOK_URL=http://localhost:5678/
+    volumes:
+      - ~/.n8n:/home/node/.n8n
