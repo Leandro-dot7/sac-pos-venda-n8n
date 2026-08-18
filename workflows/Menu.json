@@ -1,0 +1,232 @@
+{
+  "name": "Menu",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "93d796b4-1d64-4628-922a-4f519756e325",
+              "leftValue": "={{ $json.quer_previsao }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        720,
+        352
+      ],
+      "id": "ff53a9f9-0a6e-4561-8abf-d73af1614887",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'aguardando_pedido'\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        976,
+        224
+      ],
+      "id": "1eb6c91a-65c5-42e1-82cb-4205cdfdb621",
+      "name": "Aguardando pedido",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const opcao = $json.mensagem.trim().toLowerCase();\n\nconst quePrevisao = opcao === '1' || opcao.includes('previsão') || opcao.includes('previsao') || opcao.includes('entrega');\n\nreturn [{\n  json: {\n    quer_previsao: quePrevisao,\n    telefone: $json.telefone\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        352
+      ],
+      "id": "c0c47efb-be0f-4a5c-90a9-fdcafb6ef4b8",
+      "name": "Code previsao"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'aguardando_pedido'\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        976,
+        416
+      ],
+      "id": "11d036cf-21aa-4e46-bb2d-09fc6da888dd",
+      "name": "Transbordo",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "972ab606-7a68-4dd6-a8d7-c353dea13384",
+              "name": "mensagem_resposta",
+              "value": "\"Certo! Para consultar a previsão de entrega, poderia me informar o número do seu pedido? 📦\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        224
+      ],
+      "id": "30e0b6d5-1fa3-4939-ae08-d83a97222b78",
+      "name": "Msg de solicitação"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "972ab606-7a68-4dd6-a8d7-c353dea13384",
+              "name": "mensagem_resposta",
+              "value": "\"Entendido! Vou transferir você para um de nossos atendentes. Só um instante 🤝\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1200,
+        416
+      ],
+      "id": "1b2e4f1d-697f-4f00-848c-e1b094512295",
+      "name": "Trnsf humano"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code previsao",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Aguardando pedido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Transbordo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code previsao": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardando pedido": {
+      "main": [
+        [
+          {
+            "node": "Msg de solicitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transbordo": {
+      "main": [
+        [
+          {
+            "node": "Trnsf humano",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "44447660-634f-478f-87e6-b847a3943d79",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "AQO003jCYuXJyLzf",
+  "tags": []
+}

@@ -1,0 +1,101 @@
+{
+  "name": "Transbordo",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'encerrado'\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        496,
+        352
+      ],
+      "id": "57b2e28b-6641-45cf-8099-9587078b2804",
+      "name": "Execute a SQL query",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "16639276-5979-4fda-85fc-390777cbcb20",
+              "name": "mensagem_resposta",
+              "value": "\"Você foi transferido para um de nossos atendentes. Em breve alguém dará continuidade ao seu atendimento. Obrigado pela paciência! 🤝\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        352
+      ],
+      "id": "5d1cd297-e595-4c9a-9f87-b3466db885e5",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0e52e805-a0c3-4b10-a342-4f30c6fa391b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "OJsrtYPRRZlXZt44",
+  "tags": []
+}

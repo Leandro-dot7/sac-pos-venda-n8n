@@ -1,0 +1,200 @@
+{
+  "name": "Code Validation",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "38f20cb6-5c90-409d-b59f-f946153efe24",
+              "leftValue": "={{ $json.codigo_valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        352
+      ],
+      "id": "e27566bf-e29b-451c-bb43-d17821c32bf1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'menu'\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        928,
+        256
+      ],
+      "id": "71ca1bd1-84f5-4b95-9c2d-52945199efbb",
+      "name": "Update Menu",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "55df940c-1aa1-486a-bbcd-2ea50d58c264",
+              "name": "mensagem_resposta",
+              "value": "\"Validação concluída com sucesso! ✨ Agora podemos prosseguir com o seu atendimento. Selecione uma das opções: 1) Previsão de entrega 2) Trocas e Devoluções 3) Reembolso e Financeiro\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1136,
+        240
+      ],
+      "id": "77544190-e533-420e-a9b3-574c07c4ee58",
+      "name": "Msg sucesso"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "55df940c-1aa1-486a-bbcd-2ea50d58c264",
+              "name": "mensagem_resposta",
+              "value": "\"Código incorreto. Pode verificar e digitar novamente? 🔐\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        928,
+        432
+      ],
+      "id": "1f5a21cb-d19e-420a-a282-1d27f9769594",
+      "name": "Msg erro"
+    },
+    {
+      "parameters": {
+        "jsCode": "const codigoDigitado = $json.mensagem.trim();\nconst dadosObj = typeof $json.dados === 'string' ? JSON.parse($json.dados) : $json.dados;\nconst codigoSalvo = dadosObj.code;\n\nconst valido = codigoDigitado === codigoSalvo;\n\nreturn [{\n  json: {\n    codigo_valido: valido,\n    telefone: $json.telefone\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        352
+      ],
+      "id": "545287cf-194a-4527-978d-9143587f4fdf",
+      "name": "Conferencia code"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Conferencia code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update Menu",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Msg erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Menu": {
+      "main": [
+        [
+          {
+            "node": "Msg sucesso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferencia code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0e09b2c7-21d8-4d23-b800-73fff06baae4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "5WHJV6zghhUSpIjV",
+  "tags": []
+}

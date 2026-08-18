@@ -1,0 +1,232 @@
+{
+  "name": "Previsão entrega",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        272,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://tfmyodajgvszjuguzqrc.supabase.co/rest/v1/rpc/validar_pedido",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"apikey\": \"SUA_SUPABASE_ANON_KEY\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"p_numero_pedido\": \"{{ $json.mensagem.trim() }}\",\n  \"p_email\": \"{{ typeof $json.dados === 'string' ? JSON.parse($json.dados).email : $json.dados.email }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        352
+      ],
+      "id": "25950620-dca4-4745-98f5-91ea64d57dfc",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pedido = $json;\n\nif (pedido && pedido.status) {\n  const previsao = pedido.previsao_entrega\n    ? new Date(pedido.previsao_entrega).toLocaleDateString('pt-BR')\n    : 'Não disponível';\n\n  return [{\n    json: {\n      pedido_valido: true,\n      status_pedido: pedido.status || 'Não informado',\n      previsao_entrega: previsao,\n      telefone: $('When Executed by Another Workflow').item.json.telefone\n    }\n  }];\n} else {\n  return [{\n    json: {\n      pedido_valido: false,\n      telefone: $('When Executed by Another Workflow').item.json.telefone\n    }\n  }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        352
+      ],
+      "id": "deef400a-1c75-4605-90e1-57add825fe5c",
+      "name": "Processa a resposta"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fdca7516-748a-487c-b0c3-061318c1bf3b",
+              "leftValue": "={{ $json.pedido_valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        352
+      ],
+      "id": "c0f230e5-f642-4f3d-a669-522be8c2bb19",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'encerrado'\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1168,
+        256
+      ],
+      "id": "f61f640b-a560-42ae-b6e2-2185b5a6244a",
+      "name": "Return dos dados",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4462ab0-6b5d-4d4a-a3b1-48445f6f3e2c",
+              "name": "mensagem_resposta",
+              "value": "=\"Aqui estão os dados do seu pedido: 📦\\nStatus: {{ $json.status_pedido }}\\nPrevisão de entrega: {{ $json.previsao_entrega }}\\n\\nObrigado por entrar em contato!\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1360,
+        256
+      ],
+      "id": "5b933599-74bc-43a3-8ef1-acca90a36444",
+      "name": "Msg de retorno"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4462ab0-6b5d-4d4a-a3b1-48445f6f3e2c",
+              "name": "mensagem_resposta",
+              "value": "=\"Não conseguimos localizar esse pedido. Poderia verificar o número e tentar novamente? 🔍\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        448
+      ],
+      "id": "36373b87-8b5f-4dad-92c4-7df506349fad",
+      "name": "Msg de retorno1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Processa a resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processa a resposta": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Return dos dados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Msg de retorno1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return dos dados": {
+      "main": [
+        [
+          {
+            "node": "Msg de retorno",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "747dedb9-f024-4ce5-9075-dce3504641a9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "mDQVwCvzHlLlycYo",
+  "tags": []
+}

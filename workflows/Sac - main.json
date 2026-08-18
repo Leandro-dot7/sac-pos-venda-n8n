@@ -1,0 +1,571 @@
+{
+  "name": "Sac - main",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sac-whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2032,
+        -496
+      ],
+      "id": "8e0336b8-befa-483b-8c38-5b2073e44143",
+      "name": "Webhook",
+      "webhookId": "be2bae76-c89c-44fb-8f26-b5f507b4a9ef"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM sessoes_conversa WHERE telefone = '{{ $json.body.data.key.remoteJid }}';",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -1808,
+        -496
+      ],
+      "id": "0b2d47f9-0edc-4265-bf1e-edf7f2101a47",
+      "name": "Execute a SQL query",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e134d30e-f9ad-45d9-bb16-8948bd02aaa2",
+              "leftValue": "={{ $json.telefone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1584,
+        -496
+      ],
+      "id": "d44c6090-5b82-42e1-ba59-07b53e8365c1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO sessoes_conversa (telefone, etapa_atual, dados)\nVALUES ('{{ $('Webhook').item.json.body.data.key.remoteJid }}', 'aguardando_email', '{}')\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -1360,
+        -640
+      ],
+      "id": "8b19306c-bd79-413e-bf6d-e44c94c48af7",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.etapa_atual }}",
+                    "rightValue": "aguardando_email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "e6740938-e13d-4b5a-808e-87ca1dc39ed5"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c7e9f6af-1473-4f4d-82b0-53fc0f527e05",
+                    "leftValue": "={{ $json.etapa_atual }}",
+                    "rightValue": "aguardando_codigo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "1c97b271-d12d-4194-8bb9-5105a5dfe623",
+                    "leftValue": "={{ $json.etapa_atual }}",
+                    "rightValue": "menu",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2e751755-2630-43ae-8fea-216ea73f7635",
+                    "leftValue": "={{ $json.etapa_atual }}",
+                    "rightValue": "aguardando_pedido",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "5654290a-29f0-4e0f-aabd-a19dc986f524",
+                    "leftValue": "={{ $json.etapa_atual }}",
+                    "rightValue": "transbordo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -1376,
+        -368
+      ],
+      "id": "bf9fc2fe-abec-4a0d-bb31-68042d095981",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "QTz7vDg46eefIjM9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/QTz7vDg46eefIjM9",
+          "cachedResultName": "Email Validation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -848,
+        -544
+      ],
+      "name": "Call email validation",
+      "id": "24b970b7-0f90-46de-bba2-a093bc866982"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5WHJV6zghhUSpIjV",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5WHJV6zghhUSpIjV",
+          "cachedResultName": "Code Validation"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        -384
+      ],
+      "id": "c1812401-be38-4423-965d-d2901283fefa",
+      "name": "Call code validation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7c44afdf-b48f-4d90-9f8d-ee14d97fc91a",
+              "name": "telefone",
+              "value": "={{ $json.telefone }}",
+              "type": "string"
+            },
+            {
+              "id": "c5156ebf-9312-48ae-b50b-b7a7b0a965a5",
+              "name": "etapa_atual",
+              "value": "={{ $json.etapa_atual }}",
+              "type": "string"
+            },
+            {
+              "id": "e0b41a76-5d0b-4f04-bdc8-082d99a6c58a",
+              "name": "dados",
+              "value": "={{ $json.dados }}",
+              "type": "string"
+            },
+            {
+              "id": "c279258d-2561-4ff9-aafa-b2a899581c78",
+              "name": "mensagem",
+              "value": "={{ $('Webhook').item.json.body.data.message.conversation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1136,
+        -336
+      ],
+      "id": "bea1d5d2-cd99-486a-bb64-aae7f74abb46",
+      "name": "Manual mapping"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "AQO003jCYuXJyLzf",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/AQO003jCYuXJyLzf",
+          "cachedResultName": "Menu"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        -224
+      ],
+      "id": "383fd005-7ae4-4eed-bff5-676ac6a3e1bb",
+      "name": "Call menu"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mDQVwCvzHlLlycYo",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mDQVwCvzHlLlycYo",
+          "cachedResultName": "Previsão entrega"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        -64
+      ],
+      "id": "b3b49ba7-d810-4066-ae4a-694534f6c725",
+      "name": "Call previsão entrega"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\":\"ok\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -1088,
+        -720
+      ],
+      "id": "24b97d16-b78e-4ccd-b28e-b61bdd8dbb76",
+      "name": "Status"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "OJsrtYPRRZlXZt44",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OJsrtYPRRZlXZt44",
+          "cachedResultName": "Transbordo"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        -848,
+        96
+      ],
+      "id": "9dd1e2a8-749c-427b-93c6-9d4a52e01b4d",
+      "name": "Call 'Transbordo'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Manual mapping",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual mapping",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual mapping",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual mapping",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manual mapping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual mapping": {
+      "main": [
+        [
+          {
+            "node": "Call email validation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call code validation",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call menu",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call previsão entrega",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Call 'Transbordo'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call previsão entrega": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0e35776c-fcb0-4e01-9c3a-7ef7a81fbd51",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "mxLsqnv6FxThIZgT",
+  "tags": []
+}

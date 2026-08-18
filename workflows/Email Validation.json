@@ -1,0 +1,316 @@
+{
+  "name": "Email Validation",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cec55bf5-a645-4137-83a9-c19d22bd3c08",
+              "leftValue": "={{ $json.email_valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -912,
+        -336
+      ],
+      "id": "f6a73ab1-5dc9-4fae-a14e-deea8949dfaf",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1312,
+        -320
+      ],
+      "id": "634a9aad-4121-466e-9e41-801899d447d1",
+      "name": "When Executed by Another Workflow",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const code = Math.floor(1000 + Math.random() * 9000).toString();\n\nreturn [{\n  json: {\n    ...$json,\n    code: code\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        -432
+      ],
+      "id": "92955e47-0c2c-4008-867a-fffd8dee3fca",
+      "name": "Random code validation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE sessoes_conversa\nSET etapa_atual = 'aguardando_codigo',\n    dados = dados || '{\"email\": \"{{ $json.email }}\", \"code\": \"{{ $json.code }}\"}'::jsonb\nWHERE telefone = '{{ $json.telefone }}'\nRETURNING *;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        -464,
+        -432
+      ],
+      "id": "442f0ce9-2aa0-46a0-8546-aba38f8b4406",
+      "name": "Update",
+      "credentials": {
+        "postgres": {
+          "id": "K2F1HN88tTJfog8d",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const texto = $json.mensagem || '';\nconst emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\nconst valido = emailRegex.test(texto.trim());\n\nreturn [{\n  json: {\n    email_valido: valido,\n    email: texto.trim().toLowerCase(),\n    telefone: $json.telefone\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1104,
+        -320
+      ],
+      "id": "8fe11167-09e3-4fdd-aa87-57a2ada65141",
+      "name": "Code validation e-mail"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: $json }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1264,
+        -496
+      ],
+      "id": "9e7757d1-7681-474b-8ca9-62c018007ad1",
+      "name": "debug temp"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"from\": \"SAC Pós-Venda <onboarding@resend.dev>\",\n  \"to\": [\"{{ $json.dados.email }}\"],\n  \"subject\": \"Código de verificação\",\n  \"html\": \"<p>Seu código de verificação é: <strong>{{ $json.dados.code }}</strong></p>\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -240,
+        -432
+      ],
+      "id": "ac278056-527b-481c-8478-ab9e6d8ce7b3",
+      "name": "Resend",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "HqfnBbYBwh6YgzYV",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://evolution-api:8080/message/sendText/sac-pos-venda",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={\n  \"apikey\": \"SUA_EVOLUTION_API_KEY\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.telefone.replace('@s.whatsapp.net', '') }}\",\n  \"text\": \"Prontinho! 📩 Enviamos o código para o seu e-mail. Por favor, digite aqui o código recebido para confirmarmos a validação.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -16,
+        -432
+      ],
+      "id": "8240efa9-6fed-442f-84e7-89fe05cda0b9",
+      "name": "Request WPP"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "496c4386-dcde-4aa3-923e-59ae871d32c4",
+              "name": "mensagem_resposta",
+              "value": "\"Esse e-mail não parece válido. Pode digitar novamente? 📧\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -704,
+        -240
+      ],
+      "id": "268ae100-862e-4af6-81f5-b7b10d816f12",
+      "name": "Email Invalido"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4c5c8d8-5286-4cc5-9222-8e8a35245f50",
+              "name": "mensagem_resposta",
+              "value": "\"Código enviado com sucesso\"",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        160,
+        -432
+      ],
+      "id": "4cfb2cc9-5c67-4140-865d-a9914702b9e7",
+      "name": "Code send"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Random code validation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Email Invalido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Code validation e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Random code validation": {
+      "main": [
+        [
+          {
+            "node": "Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code validation e-mail": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "debug temp": {
+      "main": [
+        []
+      ]
+    },
+    "Update": {
+      "main": [
+        [
+          {
+            "node": "Resend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resend": {
+      "main": [
+        [
+          {
+            "node": "Request WPP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request WPP": {
+      "main": [
+        [
+          {
+            "node": "Code send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Invalido": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "32bdf374-06d7-4529-bea6-5906a8ef8c42",
+  "meta": {
+    "instanceId": "39ad6470bb36662631648716fcd3c61402bb373d08b951506b7ddc12e545dd13"
+  },
+  "nodeGroups": [],
+  "id": "QTz7vDg46eefIjM9",
+  "tags": []
+}
